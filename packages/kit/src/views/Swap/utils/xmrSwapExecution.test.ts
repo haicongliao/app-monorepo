@@ -152,7 +152,16 @@ describe('Monero Swap execution', () => {
         state: { enabled: false, paused: false },
         intl,
       }),
-    ).toThrow('Turn on privacy sync');
+    ).toThrow(
+      expect.objectContaining({
+        message: intl.formatMessage({
+          id: ETranslations.privacy_enable_account__title,
+        }),
+        description: intl.formatMessage({
+          id: ETranslations.privacy_balance_privacy_off__desc,
+        }),
+      }),
+    );
     expect(() =>
       assertXmrSwapSyncReady({ state: { enabled: false, paused: true }, intl }),
     ).toThrow('Sync paused');

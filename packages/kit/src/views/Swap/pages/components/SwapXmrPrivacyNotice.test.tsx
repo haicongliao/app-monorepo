@@ -3,20 +3,38 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 
+import zhCN from '@onekeyhq/shared/src/locale/json/zh_CN.json';
+
 import { SwapXmrPrivacyNotice } from './SwapXmrPrivacyNotice';
 
 const mockRun = jest.fn();
+const mockPushModal = jest.fn();
+let mockEnabled = true;
 let mockCanSend = true;
 let mockConfirming = true;
 
 jest.mock('@onekeyhq/components', () => ({
   Notice: ({
     testID,
+    title,
     description,
+    action,
   }: {
     testID: string;
-    description: string;
-  }) => <div data-testid={testID}>{description}</div>,
+    title?: string;
+    description?: string;
+    action?: { primary: string; onPrimaryPress: () => void };
+  }) => (
+    <div data-testid={testID}>
+      <p>{title}</p>
+      <p>{description}</p>
+      {action ? (
+        <button type="button" onClick={action.onPrimaryPress}>
+          {action.primary}
+        </button>
+      ) : null}
+    </div>
+  ),
 }));
 jest.mock('@onekeyhq/kit/src/background/instance/backgroundApiProxy', () => ({
   __esModule: true,
@@ -24,25 +42,31 @@ jest.mock('@onekeyhq/kit/src/background/instance/backgroundApiProxy', () => ({
 }));
 jest.mock('@onekeyhq/kit/src/hooks/useAppNavigation', () => ({
   __esModule: true,
-  default: () => ({ pushModal: jest.fn() }),
+  default: () => ({ pushModal: mockPushModal }),
 }));
 jest.mock('@onekeyhq/kit/src/hooks/usePromiseResult', () => ({
   usePromiseResult: () => ({
     run: mockRun,
-    result: {
-      scope: 'xmr--0:fixture-account:true',
-      state: { enabled: true },
-      readiness: { canSend: mockCanSend, blocksLeft: mockCanSend ? 0 : 110 },
-      balance: {
-        spendable: '300000000000',
-        frozen: [
-          { reason: 'needsPassword', amountParsed: '0.5' },
-          ...(mockConfirming
-            ? [{ reason: 'confirming', amountParsed: '0.4' }]
-            : []),
-        ],
-      },
-    },
+    result: mockEnabled
+      ? {
+          scope: 'xmr--0:fixture-account:true',
+          state: { enabled: true },
+          readiness: {
+            canSend: mockCanSend,
+            blocksLeft: mockCanSend ? 0 : 110,
+          },
+          balance: {
+            spendable: '300000000000',
+            frozen: [
+              { reason: 'needsPassword', amountParsed: '0.5' },
+              ...(mockConfirming
+                ? [{ reason: 'confirming', amountParsed: '0.4' }]
+                : []),
+            ],
+          },
+        }
+      : // Readiness and balance are not read while privacy is off.
+        { scope: 'xmr--0:fixture-account:true', state: { enabled: false } },
   }),
 }));
 jest.mock(
@@ -72,6 +96,8 @@ function renderNotice(onBalanceVerified = jest.fn()) {
 
 beforeEach(() => {
   mockRun.mockClear();
+  mockPushModal.mockClear();
+  mockEnabled = true;
 });
 
 it.each([true, false])(
@@ -92,5 +118,28 @@ it('shows the sync requirement while the wallet cannot send', () => {
   mockConfirming = true;
   renderNotice();
   expect(screen.getByTestId('swap-xmr-privacy-notice')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Verify password' })).toBeNull();
+});
+
+it('asks to enable the private account in the wallet locale', () => {
+  mockEnabled = false;
+  render(
+    <IntlProvider locale="zh-CN" messages={zhCN}>
+      <SwapXmrPrivacyNotice
+        accountId="fixture-account"
+        networkId="xmr--0"
+        walletId="fixture-wallet"
+        fromAmount="0.6"
+      />
+    </IntlProvider>,
+  );
+  const notice = screen.getByTestId('swap-xmr-privacy-notice');
+  expect(notice.textContent).toContain(zhCN.privacy_enable_account__title);
+  expect(notice.textContent).toContain(zhCN.privacy_balance_privacy_off__desc);
+  expect(notice.textContent).not.toContain('Turn on privacy sync');
+  fireEvent.click(
+    screen.getByRole('button', { name: zhCN['global.settings'] }),
+  );
+  expect(mockPushModal).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('button', { name: 'Verify password' })).toBeNull();
 });

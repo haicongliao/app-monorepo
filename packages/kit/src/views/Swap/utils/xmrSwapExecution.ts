@@ -23,10 +23,12 @@ import type {
 
 import type { IntlShape } from 'react-intl';
 
-export class XmrSwapPreflightError extends OneKeyLocalError {}
+export class XmrSwapPreflightError extends OneKeyLocalError {
+  // A second line for surfaces that have room for one under the message.
+  description?: string;
+}
 
 type IXmrSwapTranslationId =
-  | 'error_privacy_sync_required_to_swap'
   | 'error_privacy_sync_in_progress'
   | 'error_privacy_sync_paused'
   | 'error_privacy_funds_not_yet_spendable'
@@ -199,14 +201,14 @@ export function assertXmrSwapSyncReady({
     );
   }
   if (!state.enabled && !state.pendingOperation) {
-    throw new XmrSwapPreflightError(
-      formatXmrSwapCopy(
-        intl,
-        'error_privacy_sync_required_to_swap',
-        'Turn on privacy sync to swap {symbol}.',
-        { symbol },
-      ),
+    // The wallet's own words for an account whose privacy is off.
+    const error = new XmrSwapPreflightError(
+      intl.formatMessage({ id: ETranslations.privacy_enable_account__title }),
     );
+    error.description = intl.formatMessage({
+      id: ETranslations.privacy_balance_privacy_off__desc,
+    });
+    throw error;
   }
   if (!readiness?.canSend || state.pendingOperation) {
     throw new XmrSwapPreflightError(
