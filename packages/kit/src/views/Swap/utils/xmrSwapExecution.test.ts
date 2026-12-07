@@ -1,6 +1,7 @@
 import { createIntl } from 'react-intl';
 
 import { ETranslations } from '@onekeyhq/shared/src/locale';
+import enUS from '@onekeyhq/shared/src/locale/json/en_US.json';
 import type {
   IFetchBuildTxResponse,
   IFetchQuoteResult,
@@ -18,6 +19,7 @@ import {
 
 const intl = createIntl({
   locale: 'en',
+  messages: enUS,
   onError: (error) => {
     if (error.code !== 'MISSING_TRANSLATION') throw error;
   },
@@ -152,16 +154,7 @@ describe('Monero Swap execution', () => {
         state: { enabled: false, paused: false },
         intl,
       }),
-    ).toThrow(
-      expect.objectContaining({
-        message: intl.formatMessage({
-          id: ETranslations.privacy_enable_account__title,
-        }),
-        description: intl.formatMessage({
-          id: ETranslations.privacy_balance_privacy_off__desc,
-        }),
-      }),
-    );
+    ).toThrow('Turn on privacy sync to swap XMR.');
     expect(() =>
       assertXmrSwapSyncReady({ state: { enabled: false, paused: true }, intl }),
     ).toThrow('Sync paused');

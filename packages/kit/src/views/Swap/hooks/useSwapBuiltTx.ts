@@ -5311,7 +5311,7 @@ export function useSwapBuildTx({
           );
         } catch (error) {
           if (isCurrentRequest() && error instanceof XmrSwapPreflightError) {
-            Toast.error({ title: error.message, message: error.description });
+            Toast.error({ title: error.message });
           }
           cancelled = true;
           setSwapSteps((prev) =>

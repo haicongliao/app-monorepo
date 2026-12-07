@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { IntlProvider } from 'react-intl';
 
+import enUS from '@onekeyhq/shared/src/locale/json/en_US.json';
 import zhCN from '@onekeyhq/shared/src/locale/json/zh_CN.json';
 
 import { SwapXmrPrivacyNotice } from './SwapXmrPrivacyNotice';
@@ -82,7 +83,7 @@ jest.mock(
 
 function renderNotice(onBalanceVerified = jest.fn()) {
   render(
-    <IntlProvider locale="en">
+    <IntlProvider locale="en" messages={enUS}>
       <SwapXmrPrivacyNotice
         accountId="fixture-account"
         networkId="xmr--0"
@@ -121,7 +122,7 @@ it('shows the sync requirement while the wallet cannot send', () => {
   expect(screen.queryByRole('button', { name: 'Verify password' })).toBeNull();
 });
 
-it('asks to enable the private account in the wallet locale', () => {
+it('asks for privacy sync in the app locale', () => {
   mockEnabled = false;
   render(
     <IntlProvider locale="zh-CN" messages={zhCN}>
@@ -134,8 +135,9 @@ it('asks to enable the private account in the wallet locale', () => {
     </IntlProvider>,
   );
   const notice = screen.getByTestId('swap-xmr-privacy-notice');
-  expect(notice.textContent).toContain(zhCN.privacy_enable_account__title);
-  expect(notice.textContent).toContain(zhCN.privacy_balance_privacy_off__desc);
+  expect(notice.textContent).toContain(
+    zhCN.swap_privacy_sync_required__msg.replace('{symbol}', 'XMR'),
+  );
   expect(notice.textContent).not.toContain('Turn on privacy sync');
   fireEvent.click(
     screen.getByRole('button', { name: zhCN['global.settings'] }),

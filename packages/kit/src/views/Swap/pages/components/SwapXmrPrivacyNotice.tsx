@@ -66,7 +66,6 @@ export function SwapXmrPrivacyNotice({
 
   const { state, readiness, balance } = result;
   let message: string | undefined;
-  let description: string | undefined;
   let openSettings = false;
   let showPasswordAlert = false;
   if (isSource) {
@@ -75,7 +74,6 @@ export function SwapXmrPrivacyNotice({
     } catch (error) {
       if (!(error instanceof XmrSwapPreflightError)) throw error;
       message = error.message;
-      description = error.description;
       openSettings =
         !state.privacyDisabled &&
         (!state.enabled || state.paused || readiness?.status === 'chainPaused');
@@ -111,7 +109,6 @@ export function SwapXmrPrivacyNotice({
           testID="swap-xmr-privacy-notice"
           type="warning"
           title={message}
-          description={description}
           action={
             openSettings
               ? {

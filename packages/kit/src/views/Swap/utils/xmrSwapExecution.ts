@@ -23,16 +23,9 @@ import type {
 
 import type { IntlShape } from 'react-intl';
 
-export class XmrSwapPreflightError extends OneKeyLocalError {
-  // A second line for surfaces that have room for one under the message.
-  description?: string;
-}
+export class XmrSwapPreflightError extends OneKeyLocalError {}
 
-type IXmrSwapTranslationId =
-  | 'error_privacy_sync_in_progress'
-  | 'error_privacy_sync_paused'
-  | 'error_privacy_funds_not_yet_spendable'
-  | 'error_swap_provider_requires_memo';
+type IXmrSwapTranslationId = 'error_privacy_funds_not_yet_spendable';
 
 function formatXmrSwapCopy(
   intl: IntlShape,
@@ -40,7 +33,7 @@ function formatXmrSwapCopy(
   defaultMessage: string,
   values: Record<string, number | string>,
 ) {
-  // These Jira keys can use the generated catalog after translations are synced.
+  // Not in the generated catalog yet: the English default shows until it is.
   return intl.formatMessage(
     { id: id as ETranslations, defaultMessage },
     values,
@@ -115,10 +108,8 @@ export function readXmrSwapTransfer({
     changellyOrder.payinExtraId !== ''
   ) {
     throw new XmrSwapPreflightError(
-      formatXmrSwapCopy(
-        intl,
-        'error_swap_provider_requires_memo',
-        'This provider requires a memo, which {symbol} can’t include. Choose another provider.',
+      intl.formatMessage(
+        { id: ETranslations.swap_provider_requires_memo__msg },
         { symbol: token.symbol },
       ),
     );
@@ -192,31 +183,25 @@ export function assertXmrSwapSyncReady({
   }
   if (state.paused || readiness?.status === 'chainPaused') {
     throw new XmrSwapPreflightError(
-      formatXmrSwapCopy(
-        intl,
-        'error_privacy_sync_paused',
-        'Sync paused. Resume to swap {symbol}.',
+      intl.formatMessage(
+        { id: ETranslations.swap_privacy_sync_paused__msg },
         { symbol },
       ),
     );
   }
   if (!state.enabled && !state.pendingOperation) {
-    // The wallet's own words for an account whose privacy is off.
-    const error = new XmrSwapPreflightError(
-      intl.formatMessage({ id: ETranslations.privacy_enable_account__title }),
+    throw new XmrSwapPreflightError(
+      intl.formatMessage(
+        { id: ETranslations.swap_privacy_sync_required__msg },
+        { symbol },
+      ),
     );
-    error.description = intl.formatMessage({
-      id: ETranslations.privacy_balance_privacy_off__desc,
-    });
-    throw error;
   }
   if (!readiness?.canSend || state.pendingOperation) {
     throw new XmrSwapPreflightError(
       typeof readiness?.blocksLeft === 'number'
-        ? formatXmrSwapCopy(
-            intl,
-            'error_privacy_sync_in_progress',
-            'Syncing, {blocks} blocks left. You can swap once sync finishes.',
+        ? intl.formatMessage(
+            { id: ETranslations.swap_privacy_sync_in_progress__msg },
             { blocks: readiness.blocksLeft },
           )
         : intl.formatMessage({
